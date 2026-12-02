@@ -27,7 +27,11 @@ export async function postUser(registerUser: RegisterUserModel): Promise<AuthRes
 
 export async function postUserLogin(loginUser: LoginUserModel): Promise<AuthResponseModel> {
     try {
-        const { data } = await api.post<AuthResponseModel>("/auth/login", loginUser);
+        const { data } = await api.post<AuthResponseModel>("/auth/login", { otp: loginUser.otp }, {
+            headers: {
+                Authorization: `Basic ${btoa(`${loginUser.email}:${loginUser.password}`)}`
+            }
+        });
         return data;
     } catch (error) {
         handleAxiosRequestErrors(error);
