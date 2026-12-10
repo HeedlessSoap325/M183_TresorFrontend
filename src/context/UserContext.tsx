@@ -1,4 +1,4 @@
-import { createContext,useContext,useState,type ReactNode,type Dispatch,type SetStateAction, useRef, useEffect } from "react";
+import { createContext,useContext,useState,type ReactNode,type Dispatch,type SetStateAction, useRef, useEffect, useLayoutEffect } from "react";
 import { api, API_URL } from "../comunication/axios";
 import axios from "axios";
 import { AuthResponseModel } from "../types/models";
@@ -49,7 +49,8 @@ export function UserProvider({ children }: UserProviderProps) {
 			(config) => {
 				const token = tokenRef.current;
 		
-				if (token) {
+				if (token && !config.headers.Authorization) {
+					if (typeof(config.headers.Authorization) == "string" && config.headers.Authorization.startsWith("Basic ")) return config;
 					config.headers.Authorization = token;
 				}
 		
@@ -62,7 +63,7 @@ export function UserProvider({ children }: UserProviderProps) {
 		  	(response) => response,
 			async (error) => {
 				const originalRequest = error.config;
-		
+				
 				if (error.response?.status !== 401 || !originalRequest || originalRequest._retry) {
 					return Promise.reject(error);
 				}

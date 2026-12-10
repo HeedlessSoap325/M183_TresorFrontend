@@ -3,7 +3,7 @@
  * @author Peter Rutschmann
  */
 
-import { RegisterUserModel, AuthResponseModel, UserModel, LoginUserModel, EmailAddressModel, ResetPasswordModel, MessageResponseModel, TwoFactorAuthenticationEnableResponseModel, TwoFactorAuthenticationVerifyRequestModel } from "../types/models";
+import { RegisterUserModel, AuthResponseModel, UserModel, LoginUserModel, EmailAddressModel, ResetPasswordModel, MessageResponseModel, TwoFactorAuthenticationEnableResponseModel, TwoFactorAuthenticationVerifyRequestModel, PasskeyCredentialResponseModel } from "../types/models";
 import { api } from "./axios";
 import { handleAxiosRequestErrors } from "../utils/errors";
 
@@ -27,7 +27,7 @@ export async function postUser(registerUser: RegisterUserModel): Promise<AuthRes
 
 export async function postUserLogin(loginUser: LoginUserModel): Promise<AuthResponseModel> {
     try {
-        const { data } = await api.post<AuthResponseModel>("/auth/login", { otp: loginUser.otp }, {
+        const { data } = await api.post<AuthResponseModel>("/auth/login", { otp: loginUser.otp, passkey: loginUser.passkey }, {
             headers: {
                 Authorization: `Basic ${btoa(`${loginUser.email}:${loginUser.password}`)}`
             }
@@ -95,6 +95,51 @@ export async function postDisable2FA(): Promise<void> {
     try {
         const { data } = await api.post<void>("/auth/disable2fa");
         return data;
+    } catch (error) {
+       handleAxiosRequestErrors(error);
+    }
+}
+
+export async function getUserPasskeys(): Promise<PasskeyCredentialResponseModel[]> {
+    try {
+        const { data } = await api.get<PasskeyCredentialResponseModel[]>("/passkey/");
+        return data;
+    } catch (error) {
+       handleAxiosRequestErrors(error);
+    }
+}
+
+export async function getPasskeyRegisterOptions(): Promise<string> {
+    try {
+        const { data } = await api.post<string>("/passkey/register/options");
+        return data;
+    } catch (error) {
+       handleAxiosRequestErrors(error);
+    }
+}
+
+export async function verifyAndSavePasskey(label: string, request: string): Promise<boolean> {
+    try {
+        const response = await api.post<void>("/passkey/register/verify", { label, request });
+        return response.status === 200;
+    } catch (error) {
+       handleAxiosRequestErrors(error);
+    }
+}
+
+export async function getPasskeyLoginOptions(): Promise<string> {
+    try {
+        const { data } = await api.post<string>("/passkey/login/options");
+        return data;
+    } catch (error) {
+       handleAxiosRequestErrors(error);
+    }
+}
+
+export async function deletePasskeyById(passkeyId: number): Promise<boolean> {
+    try {
+        const response = await api.delete<string>(`/passkey/${passkeyId}`);
+        return response.status === 200;
     } catch (error) {
        handleAxiosRequestErrors(error);
     }

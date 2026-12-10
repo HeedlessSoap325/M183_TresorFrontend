@@ -26,6 +26,7 @@ export interface LoginUserModel {
 	email: string;
 	password: string;
 	otp?: string;
+	passkey?: string;
 }
 
 export interface EmailAddressModel {
@@ -75,4 +76,11 @@ export interface TwoFactorAuthenticationEnableResponseModel {
 export interface TwoFactorAuthenticationVerifyRequestModel {
 	email: string;
 	otp: string;
+}
+
+export interface PasskeyCredentialResponseModel {
+    id: number;
+    label: string;
+    createdAt: string;
+    lastUsedAt: string;
 }

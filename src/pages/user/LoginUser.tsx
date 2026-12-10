@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {useState} from "react";
-import {postForgottenPassword, postUserLogin} from "../../comunication/FetchUser";
+import {getPasskeyLoginOptions, postForgottenPassword, postUserLogin} from "../../comunication/FetchUser";
 import { useUser } from '../../context/UserContext';
 import { LoginUserModel } from '../../types/models';
 import PasswordButton from '../../components/PasswordButton';
@@ -19,6 +19,7 @@ function LoginUser() {
         email: user?.email || "",
         password: user?.password || "",
         otp: undefined,
+        passkey: undefined,
     })
     const [OTPRequired, setOTPRequired] = useState<boolean>(false);
 
@@ -34,6 +35,9 @@ function LoginUser() {
         } catch (error: any) {
             if (error.message.endsWith("Please provide your OTP")) {
                 setOTPRequired(true);
+            } else if (error.message.endsWith("Please provide your Passkey")) {
+                console.log("t")
+                await handlePasskeyRequired(loginUser);
             } else {
                 console.error('Failed to fetch to server:', error.message);
                 setErrorMessage(error.message);
@@ -43,7 +47,8 @@ function LoginUser() {
 
     async function handleOTPComplete(code: string) {
         setErrorMessage("");
-        setLoginUser(prevLoginUser => ({...prevLoginUser, otp: code}));
+        const updatedUser = { ...loginUser, otp: code };
+        setLoginUser(updatedUser);
 
         try {
             const data = await postUserLogin({...loginUser, otp: code});
@@ -51,7 +56,35 @@ function LoginUser() {
             setUser({ email: loginUser.email, password: loginUser.password, twoFAEnabled: true });
             navigate('/');
         } catch (error: any) {
-            console.error('Failed to fetch to server:', error.message);
+            if (error.message.endsWith("Please provide your OTP")) {
+                setOTPRequired(true);
+            } else if (error.message.endsWith("Please provide your Passkey")) {
+                console.log("t")
+                await handlePasskeyRequired(updatedUser);
+            } else {
+                console.error('Failed to fetch to server:', error.message);
+                setErrorMessage(error.message);
+            }
+        }
+    }
+
+    async function handlePasskeyRequired(user: LoginUserModel) {
+        try {
+            const optionsResponse = await getPasskeyLoginOptions();
+            const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(optionsResponse.publicKey);
+    
+            const credential = await navigator.credentials.get({ publicKey });
+            if (!(credential instanceof PublicKeyCredential)) return;
+    
+            const data = await postUserLogin({
+                ...user, // includes the OTP
+                passkey: JSON.stringify(credential.toJSON()),
+            });
+            setToken(`${data.tokenType}${data.accessToken}`);
+            setUser({ email: user.email, password: user.password, twoFAEnabled: true });
+            navigate('/');
+        } catch (error: any) {
+            console.error('Passkey login failed:', error.message);
             setErrorMessage(error.message);
         }
     }

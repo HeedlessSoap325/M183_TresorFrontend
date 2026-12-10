@@ -48,6 +48,7 @@ const Layout = () => {
                             user && user.twoFAEnabled &&
                                 <li><a onClick={disable2FA}>Disable 2FA</a></li>
                             }
+                            <li><Link to="/user/passkeys">Passkeys</Link></li>
                         </ul>
                     </li>
                     <li><span>Admin</span>
